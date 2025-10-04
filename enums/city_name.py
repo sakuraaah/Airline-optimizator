@@ -1,0 +1,23 @@
+from enum import Enum
+
+class CityName(Enum):
+    RIGA = "Riga"
+    VILNIUS = "Vilnius"
+    TALLINN = "Tallinn"
+    LONDON = "London"
+    PARIS = "Paris"
+    BERLIN = "Berlin"
+    MADRID = "Madrid"
+    ROME = "Rome"
+    WARSAW = "Warsaw"
+    PRAGUE = "Prague"
+    VIENNA = "Vienna"
+    BUDAPEST = "Budapest"
+    ATHENS = "Athens"
+    OSLO = "Oslo"
+    STOCKHOLM = "Stockholm"
+    COPENHAGEN = "Copenhagen"
+    HELSINKI = "Helsinki"
+    DUBLIN = "Dublin"
+    BRUSSELS = "Brussels"
+    AMSTERDAM = "Amsterdam"
