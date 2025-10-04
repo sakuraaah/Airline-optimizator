@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from geopy.distance import geodesic
 from typing import Tuple
 
-from .constants import CLASS_MULTIPLIERS, FLIGHT_DATE_RANGE_DAYS, PRICE_COEFFICIENT, PRICE_PER_MIN, TOTAL_FLIGHT_OPTIONS
+from .constants import CLASS_MULTIPLIERS, FLIGHT_DATE_RANGE_DAYS, PRICE_COEFFICIENT, PRICE_PER_MIN
 from .helpers import get_random_date
 from .mappings import AIRLINE_FLIGHT_CLASS_MAP, AIRPORT_POPULARITY_MAP, CITY_AIRPORT_MAP, CITY_COORDINATES
 
@@ -28,7 +28,7 @@ def generate_static_instances() -> Tuple[list[Airline], list[Airport], list[City
 
     return airlines, airports, cities
 
-def generate_instances() -> Tuple[list[Airline], list[Airport], list[City], list[FlightOption], list[Flight]]:
+def generate_instances(total_flight_options: int) -> Tuple[list[Airline], list[Airport], list[City], list[FlightOption], list[Flight]]:
     airlines, airports, cities = generate_static_instances()
 
     flights: list[Flight] = []
@@ -36,7 +36,7 @@ def generate_instances() -> Tuple[list[Airline], list[Airport], list[City], list
 
     flight_number_counter = {name: 100 for name in AirlineName}
 
-    for _ in range(TOTAL_FLIGHT_OPTIONS):
+    for _ in range(total_flight_options):
         departure_airport: Airport = random.choices(airports, weights=AIRPORT_POPULARITY_MAP.values())[0]
 
         arrival_airports = [a for a in airports if a.city != departure_airport.city]
