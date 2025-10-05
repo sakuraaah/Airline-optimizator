@@ -1,3 +1,15 @@
+from .penalties import (
+    ADDITIONAL_DESTINATION_TIME_PENALTY,
+    ADDITIONAL_TRANSFER_TIME_PENALTY,
+    FLIGHT_CLASS_MISMATCH_PENALTY_COEFFICIENT,
+    FLIGHT_OPTION_INCONSISTENCY_PENALTY,
+    INCORRECT_FINISH_DESTINATION_PENALTY,
+    INCORRECT_START_DESTINATION_PENALTY,
+    INSUFFICIENT_DESTINATION_TIME_PENALTY,
+    INSUFFICIENT_TRANSFER_TIME_PENALTY,
+    MISSING_DESTINATION_PENALTY,
+)
+
 from models.city import City
 from models.flight_option import FlightOption
 from models.selected_flight_option import SelectedFlightOption
@@ -11,26 +23,11 @@ FLIGHT_CLASS_VALUE = {
     FlightClass.FIRST_CLASS: 3,
 }
 
-FLIGHT_CLASS_MISMATCH_PENALTY_COEFFICIENT = 50
-
 DESTINATION_TIME = 72 # 3 days
-
-INSUFFICIENT_DESTINATION_TIME_PENALTY = 2.0
-ADDITIONAL_DESTINATION_TIME_PENALTY = 2.0
 
 TRANSFER_TIME = 1 # 1 hour
 
-INSUFFICIENT_TRANSFER_TIME_PENALTY = float("inf")
-ADDITIONAL_TRANSFER_TIME_PENALTY = 10.0
-
-MISSING_DESTINATION_PENALTY = 1000.0
-
-INCORRECT_START_DESTINATION_PENALTY = float("inf")
-INCORRECT_FINISH_DESTINATION_PENALTY = float("inf")
-
-FLIGHT_OPTION_INCONSISTENCY_PENALTY = float("inf")
-
-def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[City], user_flight_class: FlightClass):
+def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[City], user_flight_class: FlightClass) -> float:
     start_destination, *desired_destinations = user_destinations
 
     total_price = 0
@@ -40,6 +37,10 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
     total_transfer_time_penalty = 0
 
     total_missing_destination_penalty = 0
+
+    incorrect_start_penalty = 0
+    incorrect_intermediate_penalty = 0
+    incorrect_finish_penalty = 0
 
     unique_destinations = set()
 
@@ -51,14 +52,14 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
         total_price += flight_option.price(selected_flight_class)
         total_flight_class_mismatch_penalty += max(0, FLIGHT_CLASS_VALUE[user_flight_class] - FLIGHT_CLASS_VALUE[selected_flight_class]) * FLIGHT_CLASS_MISMATCH_PENALTY_COEFFICIENT
 
-        current_destination: City = flight_option.flight.departure_airport.city 
+        current_destination: City = flight_option.flight.departure_airport.city
 
         if prev_flight_option is None:
             if current_destination != start_destination:
-                return INCORRECT_START_DESTINATION_PENALTY
+                incorrect_start_penalty = INCORRECT_START_DESTINATION_PENALTY
         else:
             if prev_flight_option.flight.arrival_airport != flight_option.flight.departure_airport:
-                return FLIGHT_OPTION_INCONSISTENCY_PENALTY
+                incorrect_intermediate_penalty += FLIGHT_OPTION_INCONSISTENCY_PENALTY
 
             unique_destinations.add(current_destination)
             time_spent = (flight_option.departure - prev_flight_option.arrival).total_seconds() / 3600
@@ -70,17 +71,17 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
                     total_destination_time_penalty += (time_spent - DESTINATION_TIME) * ADDITIONAL_DESTINATION_TIME_PENALTY
             else:
                 if time_spent < TRANSFER_TIME:
-                    return INSUFFICIENT_TRANSFER_TIME_PENALTY
+                    total_transfer_time_penalty += (TRANSFER_TIME - time_spent) * INSUFFICIENT_TRANSFER_TIME_PENALTY
                 elif time_spent > TRANSFER_TIME:
                     total_transfer_time_penalty += (time_spent - TRANSFER_TIME) * ADDITIONAL_TRANSFER_TIME_PENALTY
 
         prev_flight_option = flight_option
 
     if (prev_flight_option.flight.arrival_airport.city != start_destination):
-        return INCORRECT_FINISH_DESTINATION_PENALTY
+        incorrect_finish_penalty = INCORRECT_FINISH_DESTINATION_PENALTY
 
     for destination in desired_destinations:
         if destination not in unique_destinations:
             total_missing_destination_penalty += MISSING_DESTINATION_PENALTY
 
-    return total_price + total_flight_class_mismatch_penalty + total_destination_time_penalty + total_transfer_time_penalty + total_missing_destination_penalty
+    return total_price + total_flight_class_mismatch_penalty + total_destination_time_penalty + total_transfer_time_penalty + total_missing_destination_penalty + incorrect_start_penalty + incorrect_intermediate_penalty + incorrect_finish_penalty

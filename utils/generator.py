@@ -56,7 +56,10 @@ def generate_instances(total_flight_options: int) -> Tuple[list[Airline], list[A
         default_price = flight_time * PRICE_PER_MIN * random.uniform(1 / PRICE_COEFFICIENT, PRICE_COEFFICIENT)
         price_by_class = {c: CLASS_MULTIPLIERS[c](default_price) for c in CLASS_MULTIPLIERS if c in airline.available_classes}
 
-        existing_flight = next((f for f in flights if f.airline == airline and f.departure_airport == departure_airport and f.arrival_airport == arrival_airport), None)
+        existing_flight = next((
+            f for f in flights 
+            if f.airline == airline and f.departure_airport == departure_airport and f.arrival_airport == arrival_airport
+        ), None)
 
         if (existing_flight is None):
             flight_number = f"{airline.name.name}{flight_number_counter[airline.name]}"

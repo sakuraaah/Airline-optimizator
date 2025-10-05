@@ -1,6 +1,8 @@
 import random
+from typing import Dict
 
 from enums.flight_class import FlightClass
+from enums.step_type import StepType
 
 CLASS_MULTIPLIERS = {
     FlightClass.ECONOMY: lambda eco: round(eco, 2),
@@ -14,5 +16,14 @@ FLIGHT_DATE_RANGE_DAYS = 30
 PRICE_COEFFICIENT = 5.0
 
 PRICE_PER_MIN = 1.0
+
+STEP_TYPE_WEIGHTS: Dict[StepType, int] = {
+    StepType.SWAP_DESTINATIONS: 100,
+    StepType.ADD_DESTINATION: 100,
+    StepType.REMOVE_DESTINATION: 100,
+    StepType.SWITCH_FLIGHT_CLASS: 100,
+    StepType.SWITCH_AIRLINE: 100,
+    StepType.SWITCH_DEPARTURE: 100,
+}
 
 TOTAL_FLIGHT_OPTIONS = 1000
