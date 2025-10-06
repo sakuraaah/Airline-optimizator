@@ -2,6 +2,8 @@ from enums.flight_class import FlightClass
 
 from models.domain import Domain
 
+from optimizer.lahc import LAHC
+
 if __name__ == "__main__":
     print("generating instances...")
 
@@ -13,7 +15,7 @@ if __name__ == "__main__":
         print(i, city.name.name)
 
     destination_input = input("Enter destination numbers (separated by space): ")
-    destinations = [c for i, c in enumerate(domain.cities) if i in destination_input.split()]
+    destinations = [c for i, c in enumerate(domain.cities) if str(i) in destination_input.split()]
 
     print("Available flight classes:")
 
@@ -21,4 +23,12 @@ if __name__ == "__main__":
         print(i, flight_class.name)
 
     flight_class_input = input("Enter desired flight class number: ")
-    flight_class = next((cl for i, cl in enumerate(FlightClass) if i == flight_class_input), None)
+    flight_class = next((cl for i, cl in enumerate(FlightClass) if str(i) == flight_class_input), None)
+
+    best_solution, initial_solution = LAHC(domain, destinations, flight_class)
+
+    print("Initial solution:")
+    print(initial_solution)
+    
+    print("Final solution:")
+    print(best_solution)
