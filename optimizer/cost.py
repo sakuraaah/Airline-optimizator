@@ -15,6 +15,7 @@ from models.flight_option import FlightOption
 from models.selected_flight_option import SelectedFlightOption
 
 from enums.flight_class import FlightClass
+from enums.city_name import CityName
 
 FLIGHT_CLASS_VALUE = {
     FlightClass.ECONOMY: 0,
@@ -42,7 +43,7 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
     incorrect_intermediate_penalty = 0
     incorrect_finish_penalty = 0
 
-    unique_destinations = set()
+    actual_destinations: list[CityName] = []
 
     prev_flight_option: FlightOption | None  = None
 
@@ -61,7 +62,7 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
             if prev_flight_option.flight.arrival_airport != flight_option.flight.departure_airport:
                 incorrect_intermediate_penalty += FLIGHT_OPTION_INCONSISTENCY_PENALTY
 
-            unique_destinations.add(current_destination)
+            actual_destinations.append(current_destination.name)
             time_spent = (flight_option.departure - prev_flight_option.arrival).total_seconds() / 3600
 
             if current_destination in desired_destinations:
@@ -81,7 +82,7 @@ def calculate_cost(route: list[SelectedFlightOption], user_destinations: list[Ci
         incorrect_finish_penalty = INCORRECT_FINISH_DESTINATION_PENALTY
 
     for destination in desired_destinations:
-        if destination not in unique_destinations:
+        if destination.name not in actual_destinations:
             total_missing_destination_penalty += MISSING_DESTINATION_PENALTY
 
     return total_price + total_flight_class_mismatch_penalty + total_destination_time_penalty + total_transfer_time_penalty + total_missing_destination_penalty + incorrect_start_penalty + incorrect_intermediate_penalty + incorrect_finish_penalty
