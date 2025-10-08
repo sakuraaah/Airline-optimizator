@@ -18,9 +18,8 @@ class Solution:
     def get_destinations(self) -> list[City]:
         return [s.flight_option.flight.departure_airport.city for s in self.route]
     
-    def update_route(self, route: list[SelectedFlightOption], user_destinations: list[City], user_flight_class: FlightClass):
-        self.route = route
-        self.cost = calculate_cost(route, user_destinations, user_flight_class)
+    def update_cost(self, user_destinations: list[City], user_flight_class: FlightClass):
+        self.cost = calculate_cost(self.route, user_destinations, user_flight_class)
 
     def __str__(self):
         lines = ["=== Solution ==="]

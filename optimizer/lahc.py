@@ -1,3 +1,4 @@
+import copy
 import time
 from typing import Tuple
 
@@ -10,7 +11,10 @@ from models.domain import Domain
 from models.solution import Solution
 
 def LAHC(domain: Domain, user_destinations: list[City], user_flight_class: FlightClass, L=100, max_time=20) -> Tuple[Solution, Solution]:
-    best = i = initial = create_solution(domain, user_destinations, user_flight_class)
+    initial = create_solution(domain, user_destinations, user_flight_class)
+
+    best = copy.deepcopy(initial)
+    i = copy.deepcopy(initial)
     
     history = [i.cost] * L
     k = 0
@@ -22,13 +26,13 @@ def LAHC(domain: Domain, user_destinations: list[City], user_flight_class: Fligh
         j = create_new_solution(i, domain, user_destinations, user_flight_class)
 
         if j.cost < best.cost:
-            best = j
+            best = copy.deepcopy(j)
 
             print("Best solution updated")
             print(repr(best))
 
         if j.cost < i.cost or j.cost < history[k]:
-            i = j
+            i = copy.deepcopy(j)
 
             print("Current solution updated")
             print(repr(i))
