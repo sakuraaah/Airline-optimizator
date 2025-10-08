@@ -14,7 +14,7 @@ if __name__ == "__main__":
     for i, city in enumerate(domain.cities):
         print(i, city.name.name)
 
-    destination_input = input("Enter destination numbers (separated by space): ")
+    destination_input = input("Enter destination numbers, where first destination is the starting point (min 2, separated by space): ")
     destinations = [c for i, c in enumerate(domain.cities) if str(i) in destination_input.split()]
 
     print("Available flight classes:")
