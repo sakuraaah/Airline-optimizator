@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from geopy.distance import geodesic
 from typing import Tuple
 
-from .constants import CLASS_MULTIPLIERS, FLIGHT_DATE_RANGE_DAYS, PRICE_COEFFICIENT, PRICE_PER_MIN
+from .constants import FLIGHT_CLASS_MULTIPLIERS, FLIGHT_DATE_RANGE_DAYS, PRICE_COEFFICIENT, PRICE_PER_MIN
 from .helpers import get_random_date
 from .mappings import AIRLINE_FLIGHT_CLASS_MAP, AIRPORT_POPULARITY_MAP, CITY_AIRPORT_MAP, CITY_COORDINATES
 
@@ -54,7 +54,7 @@ def generate_instances(total_flight_options: int) -> Tuple[list[Airline], list[A
         arrival_date = departure_date + timedelta(minutes=flight_time)
 
         default_price = flight_time * PRICE_PER_MIN * random.uniform(1 / PRICE_COEFFICIENT, PRICE_COEFFICIENT)
-        price_by_class = {c: CLASS_MULTIPLIERS[c](default_price) for c in CLASS_MULTIPLIERS if c in airline.available_classes}
+        price_by_class = {c: FLIGHT_CLASS_MULTIPLIERS[c](default_price) for c in FLIGHT_CLASS_MULTIPLIERS if c in airline.available_classes}
 
         existing_flight = next((
             f for f in flights 

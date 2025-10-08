@@ -4,11 +4,18 @@ from typing import Dict
 from enums.flight_class import FlightClass
 from enums.step_type import StepType
 
-CLASS_MULTIPLIERS = {
+FLIGHT_CLASS_MULTIPLIERS = {
     FlightClass.ECONOMY: lambda eco: round(eco, 2),
     FlightClass.PREMIUM_ECONOMY: lambda eco: round(eco * random.uniform(1.2, 1.5), 2),
     FlightClass.BUSINESS: lambda eco: round(eco * random.uniform(1.5, 3.0), 2),
     FlightClass.FIRST_CLASS: lambda eco: round(eco * random.uniform(2.0, 5.0), 2),
+}
+
+FLIGHT_CLASS_VALUE = {
+    FlightClass.ECONOMY: 0,
+    FlightClass.PREMIUM_ECONOMY: 1,
+    FlightClass.BUSINESS: 2,
+    FlightClass.FIRST_CLASS: 3,
 }
 
 FLIGHT_DATE_RANGE_DAYS = 30

@@ -6,3 +6,6 @@ def get_random_date(start_date: datetime, end_date: datetime) -> datetime:
     random_seconds = random.randint(0, delta_seconds)
 
     return start_date + timedelta(seconds=random_seconds)
+
+def sliding_tuples(lst, n=2):
+    return [tuple(lst[i:i+n]) for i in range(len(lst)-n+1)]

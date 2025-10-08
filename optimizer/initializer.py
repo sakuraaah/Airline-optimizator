@@ -11,89 +11,210 @@ from models.selected_flight_option import SelectedFlightOption
 from models.solution import Solution
 
 from utils.constants import STEP_TYPE_WEIGHTS
+from utils.helpers import sliding_tuples
 
 def create_solution(domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
-    routes = []
+    route = []
 
-    start_destination = departure_destination, *desired_destinations = user_destinations
+    start_destination, *desired_destinations = user_destinations
 
-    while desired_destinations:
-        arrival_destination = desired_destinations.pop(0)
+    complete_destinations = [start_destination, *desired_destinations, start_destination]
+    connected_destinations = sliding_tuples(complete_destinations, 2)
 
-        selected_flight_option = SelectedFlightOption(domain, departure_destination, arrival_destination, user_flight_class)
-        routes.append(selected_flight_option)
+    for departure_destination, arrival_destination in connected_destinations:
+        selected_flight_option = SelectedFlightOption(domain, departure_destination, arrival_destination, user_destinations, user_flight_class)
+        route.append(selected_flight_option)
 
-        departure_destination = arrival_destination
+    return Solution(route, user_destinations, user_flight_class)
 
-    selected_flight_option = SelectedFlightOption(domain, departure_destination, start_destination, user_flight_class)
-    routes.append(selected_flight_option)
-        
-    return Solution(routes)
+def create_new_solution(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    selected_step_type: StepType = random.choices(list(STEP_TYPE_WEIGHTS.keys()), weights=STEP_TYPE_WEIGHTS.values())[0]
 
-def create_new_solution(solution: Solution, domain: Domain, user_flight_class: FlightClass) -> Solution:
-    solution_destinations: list[City] = solution.get_destinations()
+    match selected_step_type:
+        case StepType.SWAP_DESTINATIONS:
+            return swap_destinations(solution, domain, user_destinations, user_flight_class)
 
-    selected_flight_option_key: int = random.choice(range(len(solution.route)))
-    selected_flight_option: SelectedFlightOption = solution.route[selected_flight_option_key]
+        case StepType.ADD_DESTINATION:
+            return add_destination(solution, domain, user_destinations, user_flight_class)
 
-    available_step_types = STEP_TYPE_WEIGHTS.copy()
+        case StepType.REMOVE_DESTINATION:
+            return remove_destination(solution, domain, user_destinations, user_flight_class)
 
-    if len(solution_destinations) <= 2:
-        del available_step_types[StepType.REMOVE_DESTINATION]
+        case StepType.SWITCH_FLIGHT_CLASS:
+            return switch_flight_class(solution, domain, user_destinations, user_flight_class)
 
+        case StepType.SWITCH_AIRLINE:
+            return switch_airline(solution, domain, user_destinations, user_flight_class)
 
-    flight_option_alternatives: list[FlightOption] = [
-        fo for fo in domain.flight_options
-        if fo.flight == selected_flight_option.flight_option.flight and fo != selected_flight_option.flight_option
+        case StepType.SWITCH_DEPARTURE:
+            return switch_departure(solution, domain, user_destinations, user_flight_class)
+
+def swap_destinations(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
+
+    route_groups = sliding_tuples(new_route, 4)
+
+    if not route_groups:
+        return new_solution
+
+    a, b, c, d = random.choice(route_groups)
+
+    new_a = SelectedFlightOption(domain, a.flight_option.flight.departure_airport.city, c.flight_option.flight.departure_airport.city, user_destinations, user_flight_class)
+    new_b = SelectedFlightOption(domain, c.flight_option.flight.departure_airport.city, b.flight_option.flight.departure_airport.city, user_destinations, user_flight_class)
+    new_c = SelectedFlightOption(domain, b.flight_option.flight.departure_airport.city, d.flight_option.flight.departure_airport.city, user_destinations, user_flight_class)
+    
+    i = new_route.index(a)
+
+    new_route[i] = new_a
+    new_route[i + 1] = new_b
+    new_route[i + 2] = new_c
+
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
+
+    return new_solution
+
+def add_destination(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
+
+    route_groups = sliding_tuples(new_route)
+
+    if not route_groups:
+        return new_solution
+
+    invalid_route_groups = [
+        (a, b) for a, b in route_groups
+        if a.flight_option.flight.arrival_airport.city != b.flight_option.flight.departure_airport.city
     ]
 
-    if not flight_option_alternatives:
-        del available_step_types[StepType.SWITCH_DEPARTURE]
+    if invalid_route_groups:
+        a, b = random.choice(invalid_route_groups)
 
-    flight_alternatives: list[FlightOption] = [
+        new_selected_flight_option = SelectedFlightOption(domain, a.flight_option.flight.arrival_airport.city, b.flight_option.flight.departure_airport.city, user_destinations, user_flight_class)
+
+        i = new_route.index(a)
+
+        new_route.insert(i + 1, new_selected_flight_option)
+
+    else:
+        a, b = random.choice(route_groups)
+
+        flight_options = [
+            fo for fo in domain.flight_options
+            if fo.flight.departure_airport.city == a.flight_option.flight.departure_airport.city  and fo.flight.arrival_airport.city != a.flight_option.flight.arrival_airport.city
+        ]
+
+        if not flight_options:
+            return new_solution
+
+        new_destination = random.choice(flight_options).flight.arrival_airport.city
+
+        new_a = SelectedFlightOption(domain, a.flight_option.flight.departure_airport.city, new_destination, user_destinations, user_flight_class)
+        new_selected_flight_option = SelectedFlightOption(domain, new_destination, b.flight_option.flight.departure_airport.city, user_destinations, user_flight_class)
+
+        i = new_route.index(a)
+
+        new_route[i] = new_a
+        new_route.insert(i + 1, new_selected_flight_option)
+
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
+
+    return new_solution
+
+def remove_destination(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
+
+    route_groups = sliding_tuples(new_route, 3)
+
+    if not route_groups:
+        return new_solution
+
+    invalid_route_groups = [
+        (a, b, c) for a, b, c in route_groups
+        if a.flight_option.flight.arrival_airport.city != b.flight_option.flight.departure_airport.city and b.flight_option.flight.departure_airport.city not in user_destinations
+    ]
+
+    if invalid_route_groups:
+        a, _, c = random.choice(invalid_route_groups)
+    else:
+        a, _, c = random.choice(route_groups)
+
+    new_ab = SelectedFlightOption(domain, a.flight_option.flight.departure_airport.city, c.flight_option.flight.arrival_airport.city, user_destinations, user_flight_class)
+
+    i = new_route.index(a)
+
+    new_route[i] = new_ab
+    del new_route[i + 1]
+
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
+
+    return new_solution
+
+def switch_flight_class(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
+
+    selected_flight_option = random.choice(solution.route)
+    i = new_route.index(selected_flight_option)
+
+    current_flight_class = new_route[i].selected_flight_class
+    available_flight_classes = [
+        cl for cl in selected_flight_option.flight_option.flight.airline.available_classes
+        if cl != current_flight_class
+    ]
+
+    if not available_flight_classes:
+        return new_solution
+
+    new_flight_class = random.choice(available_flight_classes)
+
+    if (new_flight_class):
+        new_route[i].selected_flight_class = new_flight_class
+
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
+
+    return new_solution
+
+def switch_airline(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
+
+    selected_flight_option = random.choice(solution.route)
+    i = new_route.index(selected_flight_option)
+
+    flight_alternatives = [
         fo for fo in domain.flight_options
         if fo.flight.departure_airport == selected_flight_option.flight_option.flight.departure_airport and fo.flight.arrival_airport == selected_flight_option.flight_option.flight.arrival_airport and fo.flight != selected_flight_option.flight_option.flight
     ]
 
     if not flight_alternatives:
-        del available_step_types[StepType.SWITCH_AIRLINE]
+        return new_solution
+    
+    new_route[i].flight_option = random.choice(flight_alternatives)
 
-    selected_step_type: StepType = random.choices(list(available_step_types.keys()), weights=available_step_types.values())[0]
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
 
-    match selected_step_type:
-        case StepType.SWAP_DESTINATIONS:
-            i, j = random.sample(range(len(solution_destinations)), 2)
-            solution_destinations[i], solution_destinations[j] = solution_destinations[j], solution_destinations[i]
+    return new_solution
 
-            new_solution = create_solution(domain, solution_destinations, user_flight_class)
+def switch_departure(solution: Solution, domain: Domain, user_destinations: list[City], user_flight_class: FlightClass) -> Solution:
+    new_solution = copy.copy(solution)
+    new_route = solution.route.copy()
 
-        case StepType.ADD_DESTINATION:
-            new_destination = random.choice(domain.cities)
-            solution_destinations.insert(random.randrange(len(solution_destinations) + 1), new_destination)
+    selected_flight_option = random.choice(solution.route)
+    i = new_route.index(selected_flight_option)
 
-            new_solution = create_solution(domain, solution_destinations, user_flight_class)
+    flight_option_alternatives = [
+        fo for fo in domain.flight_options
+        if fo.flight == selected_flight_option.flight_option.flight and fo != selected_flight_option.flight_option
+    ]
 
-        case StepType.REMOVE_DESTINATION:
-            del solution_destinations[random.randrange(len(solution_destinations))]
+    if not flight_option_alternatives:
+        return new_solution
+    
+    new_route[i].flight_option = random.choice(flight_option_alternatives)
 
-            new_solution = create_solution(domain, solution_destinations, user_flight_class)
-
-        case StepType.SWITCH_FLIGHT_CLASS:
-            new_solution = copy.copy(solution)
-
-            current_flight_class = new_solution.route[selected_flight_option_key].selected_flight_class
-            new_flight_class = random.choice([cl for cl in list(FlightClass) if cl != current_flight_class])
-
-            new_solution.route[selected_flight_option_key].selected_flight_class = new_flight_class
-
-        case StepType.SWITCH_AIRLINE:
-            new_solution = copy.copy(solution)
-
-            new_solution.route[selected_flight_option_key].flight_option = random.choice(flight_alternatives)
-
-        case StepType.SWITCH_DEPARTURE:
-            new_solution = copy.copy(solution)
-
-            new_solution.route[selected_flight_option_key].flight_option = random.choice(flight_option_alternatives)
+    new_solution.update_route(new_route, user_destinations, user_flight_class)
 
     return new_solution
