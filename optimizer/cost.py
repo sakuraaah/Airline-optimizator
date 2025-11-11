@@ -114,7 +114,7 @@ def calculate_transfer_time_penalty(prev_sfo: SelectedFlightOption, next_sfo: Se
 
     time_spent = (next_sfo.flight_option.departure - prev_sfo.flight_option.arrival).total_seconds() / 3600
 
-    if prev_sfo.flight_option.flight.arrival_airport != next_sfo.flight_option.flight.departure_airport:
+    if prev_sfo.flight_option.flight.arrival_airport == next_sfo.flight_option.flight.departure_airport:
         if time_spent > TRANSFER_TIME:
             soft = (time_spent - TRANSFER_TIME) * ADDITIONAL_TRANSFER_TIME_PENALTY
         elif time_spent < TRANSFER_TIME:
@@ -127,7 +127,7 @@ def calculate_destination_time_penalty(prev_sfo: SelectedFlightOption, next_sfo:
 
     time_spent = (next_sfo.flight_option.departure - prev_sfo.flight_option.arrival).total_seconds() / 3600
 
-    if prev_sfo.flight_option.flight.arrival_airport != next_sfo.flight_option.flight.departure_airport:
+    if prev_sfo.flight_option.flight.arrival_airport == next_sfo.flight_option.flight.departure_airport:
         if time_spent > DESTINATION_TIME:
             soft = (time_spent - DESTINATION_TIME) * ADDITIONAL_DESTINATION_TIME_PENALTY
         elif time_spent < DESTINATION_TIME:
